@@ -1,0 +1,75 @@
+
+{% extends "bug_tracker/base.html" %}
+
+{% block content %}
+<div class="login">
+    <div class="page-heading">
+        <h1>Login to your account</h1>
+        <p>Sign in to access your projects and issues.</p>
+    </div>
+
+    <div class="login-form-card">
+        <form method="post" class="login-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors" role="alert">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-field">
+                <label for="{{ form.identifier.id_for_label }}">
+                    Username or email
+                </label>
+                {{ form.identifier }}
+
+                {% if form.identifier.errors %}
+                    <div class="field-error">
+                        {{ form.identifier.errors }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ form.password.id_for_label }}">
+                    Password
+                </label>
+                {{ form.password }}
+
+                {% if form.password.errors %}
+                    <div class="field-error">
+                        {{ form.password.errors }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    Login
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const loginForm = document.querySelector(".login-form");
+    const submitButton = loginForm.querySelector(
+        'button[type="submit"]'
+    );
+
+    let isSubmitting = false;
+
+    loginForm.addEventListener("submit", (event) => {
+        if (isSubmitting) {
+            event.preventDefault();
+            return;
+        }
+
+        isSubmitting = true;
+        submitButton.disabled = true;
+        submitButton.textContent = "Logging in...";
+    });
+</script>
+{% endblock %}

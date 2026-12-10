@@ -1,0 +1,64 @@
+
+{% extends "bug_tracker/base.html" %}
+
+{% block content %}
+<div class="project-create">
+    <div class="page-heading">
+        <h1>
+            {% if form.instance.pk %}
+                Edit project
+            {% else %}
+                Create a project
+            {% endif %}
+        </h1>
+        <p>Add the basic details for a new project.</p>
+    </div>
+
+    <div class="project-form-card">
+        <form method="post" class="project-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors" role="alert">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-field">
+                <label for="{{ form.name.id_for_label }}">
+                    Project name <span aria-hidden="true">*</span>
+                </label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                    <div class="field-error">{{ form.name.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ form.description.id_for_label }}">
+                    Description <span aria-hidden="true">*</span>
+                </label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <div class="field-error">{{ form.description.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-actions">
+                {% if form.instance.pk %}
+                    <a href="{% url 'bug_tracker:detail' form.instance.pk %}" class="btn btn-secondary">Cancel</a>
+                {% else %}
+                    <a href="{% url 'bug_tracker:projects' %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+                <button type="submit" class="btn btn-primary">
+                    {% if form.instance.pk %}
+                        Save changes
+                    {% else %}
+                        Create project
+                    {% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

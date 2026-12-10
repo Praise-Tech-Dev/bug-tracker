@@ -1,0 +1,94 @@
+
+{% extends "bug_tracker/base.html" %}
+
+{% block content %}
+<div class="issue-create">
+    <div class="page-heading">
+        <h1>
+            {% if form.instance.pk %}
+                Edit an existing issue
+            {% else %}
+                Raise an issue
+            {% endif %}
+        </h1>
+        <p>Report an issue with this project.</p>
+    </div>
+
+    <div class="issue-form-card">
+        <form method="post" class="issue-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors" role="alert">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-field">
+                <label for="{{ form.title.id_for_label }}">
+                    Issue title *
+                </label>
+                {{ form.title }}
+                {% if form.title.errors %}
+                    <div class="field-error">{{ form.title.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ form.description.id_for_label }}">
+                    Description *
+                </label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <div class="field-error">{{ form.description.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ form.status.id_for_label }}">Status</label>
+                {{ form.status }}
+                {% if form.status.errors %}
+                    <div class="field-error">{{ form.status.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ form.priority.id_for_label }}">Priority</label>
+                {{ form.priority }}
+                {% if form.priority.errors %}
+                    <div class="field-error">{{ form.priority.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ form.assignee.id_for_label }}">Assignee</label>
+                {{ form.assignee }}
+                {% if form.assignee.errors %}
+                    <div class="field-error">{{ form.assignee.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-actions">
+                {% if form.instance.pk %}
+                    <a href="{% url 'bug_tracker:issue_detail' form.instance.pk %}"
+                    class="btn btn-secondary">
+                        Cancel
+                    </a>
+                {% else %}
+                    <a href="{% url 'bug_tracker:detail' project.pk %}"
+                    class="btn btn-secondary">
+                        Cancel
+                    </a>
+                {% endif %}
+                <button type="submit" class="btn btn-primary">
+                    {% if form.instance.pk %}
+                        Save Changes
+                    {% else %}
+                        Create Issue
+                    {% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

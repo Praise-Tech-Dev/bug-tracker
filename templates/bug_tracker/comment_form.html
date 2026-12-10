@@ -1,0 +1,53 @@
+
+{% extends "bug_tracker/base.html" %}
+
+{% block content %}
+<div class="comment-create">
+    <div class="page-heading">
+        <h1>
+            {% if form.instance.pk %}
+                Edit comment
+            {% else %}
+                Drop a comment
+            {% endif %}
+        </h1>
+        <p>Have something to say about the issue raised ?</p>
+    </div>
+
+    <div class="comment-form-card">
+        <form method="post" class="comment-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors" role="alert">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-field">
+                <label for="{{ form.content.id_for_label }}">
+                    Content *
+                </label>
+                {{ form.content }}
+                {% if form.content.errors %}
+                    <div class="field-error">{{ form.content.errors }}</div>
+                {% endif %}
+            </div>
+
+
+            <div class="form-actions">
+                <a href="{% url 'bug_tracker:issue_detail' issue.pk %}" class="btn btn-secondary">
+                    Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    {% if form.instance.pk %}
+                        Save Changes
+                    {% else %}
+                        Create Comment
+                    {% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

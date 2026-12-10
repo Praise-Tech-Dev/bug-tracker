@@ -1,0 +1,51 @@
+{% extends "bug_tracker/base.html" %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>Latest Issues</h1>
+    <p>View and track issues across your projects.</p>
+</div>
+
+<div class="card-list">
+
+    {% for issue in latest_issue_list %}
+
+        <article class="issue-card">
+
+            <h2 class="card-title">
+                <a href="{% url 'bug_tracker:issue_detail' issue.pk %}">
+                    {{ issue.title }}
+                </a>
+            </h2>
+
+            <p class="card-description">
+                {{ issue.description|truncatewords:20 }}
+            </p>
+
+            <div class="card-meta">
+                <span>Project: {{ issue.project.name }}</span>
+                <span>Created by: {{ issue.creator|title }}</span>
+            </div>
+
+            <div class="issue-meta">
+                <span class="status-badge status-{{ issue.status }}">
+                    {{ issue.get_status_display }}
+                </span>
+
+                <span class="priority-badge priority-{{ issue.priority }}">
+                    {{ issue.get_priority_display }}
+                </span>
+            </div>  
+
+        </article>
+
+    {% empty %}
+
+        <p class="empty-message">No issues available yet.</p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

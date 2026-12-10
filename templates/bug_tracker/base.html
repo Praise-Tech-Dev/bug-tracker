@@ -1,0 +1,114 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}Bug Tracker{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+
+            <a href="{% url 'bug_tracker:projects' %}" class="brand">
+                <span class="brand-icon">B</span>
+                Bug Tracker
+            </a>
+
+            <button type="button"
+                    class="nav-toggle"
+                    aria-label="Open navigation menu"
+                    aria-expanded="false"
+                    aria-controls="primary-navigation"
+                    hidden>
+                <span class="nav-toggle-icon" aria-hidden="true">
+                    <span class="nav-toggle-line nav-toggle-line-top"></span>
+                    <span class="nav-toggle-line nav-toggle-line-middle"></span>
+                    <span class="nav-toggle-line nav-toggle-line-bottom"></span>
+                </span>
+            </button>
+
+            <div class="nav-links" id="primary-navigation">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'bug_tracker:projects' %}"{% if request.resolver_match.url_name == "projects" or request.resolver_match.url_name == "detail" or request.resolver_match.url_name == "project_delete" or request.resolver_match.url_name == "project_create" or request.resolver_match.url_name == "project_update" %} aria-current="page"{% endif %}>Projects</a>
+                    <a href="{% url 'bug_tracker:issues' %}"{% if request.resolver_match.url_name == "issues" or request.resolver_match.url_name == "issue_detail" or request.resolver_match.url_name == "issue_update" or request.resolver_match.url_name == "issue_status_update" or request.resolver_match.url_name == "issue_delete" or request.resolver_match.url_name == "issue_create" or request.resolver_match.url_name == "comment_create" or request.resolver_match.url_name == "comment_update" or request.resolver_match.url_name == "comment_delete" %} aria-current="page"{% endif %}>Issues</a>
+                    <form method="post" action="{% url 'bug_tracker:logout' %}" class="nav-logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="nav-action nav-action-logout">Logout</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'bug_tracker:login' %}" class="nav-action nav-action-login"{% if request.resolver_match.url_name == "login" %} aria-current="page"{% endif %}>Login</a>
+                    <a href="{% url 'bug_tracker:register' %}" class="nav-action nav-action-register"{% if request.resolver_match.url_name == "register" %} aria-current="page"{% endif %}>Register</a>
+                {% endif %}
+            </div>
+
+        </div>
+    </nav>
+
+    <main class="main-container">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <script>
+        const navToggle = document.querySelector(".nav-toggle");
+        const navLinks = document.querySelector("#primary-navigation");
+        const mobileNavQuery = window.matchMedia("(max-width: 600px)");
+        let previousMobileState;
+
+        const updateNavigation = () => {
+            const isMobile = mobileNavQuery.matches;
+            navToggle.hidden = !isMobile;
+
+            if (isMobile === previousMobileState) {
+                return;
+            }
+
+            previousMobileState = isMobile;
+            navLinks.classList.toggle("is-collapsed", isMobile);
+            navToggle.setAttribute("aria-expanded", "false");
+            navToggle.setAttribute("aria-label", "Open navigation menu");
+        };
+
+        navToggle.addEventListener("click", () => {
+            const isExpanded = navToggle.getAttribute("aria-expanded") === "true";
+            navToggle.setAttribute("aria-expanded", String(!isExpanded));
+            navToggle.setAttribute(
+                "aria-label",
+                isExpanded ? "Open navigation menu" : "Close navigation menu"
+            );
+            navLinks.classList.toggle("is-collapsed", isExpanded);
+        });
+
+        navLinks.addEventListener("click", (event) => {
+            if (event.target instanceof Element && event.target.closest("a")) {
+                navLinks.classList.add("is-collapsed");
+                navToggle.setAttribute("aria-expanded", "false");
+                navToggle.setAttribute("aria-label", "Open navigation menu");
+            }
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && navToggle.getAttribute("aria-expanded") === "true") {
+                navLinks.classList.add("is-collapsed");
+                navToggle.setAttribute("aria-expanded", "false");
+                navToggle.setAttribute("aria-label", "Open navigation menu");
+                navToggle.focus();
+            }
+        });
+
+        window.addEventListener("resize", updateNavigation);
+        updateNavigation();
+    </script>
+
+</body>
+</html>

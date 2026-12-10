@@ -1,0 +1,47 @@
+{% extends "bug_tracker/base.html" %}
+
+{% block content %}
+
+<div class="page-header">
+    <div class="page-heading">
+        <h1>Latest Projects</h1>
+        <p>Browse recently created projects.</p>
+    </div>
+    <a href="{% url 'bug_tracker:project_create' %}" class="btn btn-primary">
+       + Create New Project
+    </a>
+    
+</div>
+
+<div class="card-list">
+
+    {% for project in latest_project_list %}
+
+        <article class="project-card">
+
+            <h2 class="card-title">
+                <a href="{% url 'bug_tracker:detail' project.pk %}">
+                    {{ project.name }}
+                </a>
+            </h2>
+
+            <p class="card-description">
+                {{ project.description|truncatewords:20 }}
+            </p>
+
+            <div class="card-meta">
+                <span>Created by {{ project.creator|title }}</span>
+                <span>{{ project.created_at|date:"M d, Y" }}</span>
+            </div>
+
+        </article>
+
+    {% empty %}
+
+        <p class="empty-message">No projects available yet.</p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,139 @@
+
+{% extends "bug_tracker/base.html" %}
+
+{% block content %}
+
+<div class="issue-detail">
+
+    <header class="issue-header">
+        <div class="issue-heading-content">
+            <h1>{{ issue.title }}</h1>
+
+            <p class="project-meta">
+                Project: <strong>{{ issue.project.name }}</strong>
+                | Created by <strong>{{ issue.creator|title }}</strong>
+                | {{ issue.created_at|date:"M d, Y" }}
+            </p>
+        </div>
+
+        {% if user == issue.creator or user == issue.project.creator %}
+            <div class="issue-header-actions">
+                <a href="{% url 'bug_tracker:issue_update' issue.pk %}" class="btn-edit">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                    </svg>
+                    Edit issue
+                </a>
+
+                <a href="{% url 'bug_tracker:issue_delete' issue.pk %}" class="btn-edit btn-delete">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"></path>
+                        <path d="M8 6V4h8v2"></path>
+                        <path d="m19 6-1 14H6L5 6"></path>
+                        <path d="M10 11v5M14 11v5"></path>
+                    </svg>
+                    Delete issue
+                </a>
+            </div>
+        {% endif %}
+    </header>
+
+    <section class="description">
+        <h2>Description</h2>
+        <p>{{ issue.description }}</p>
+
+        <div class="issue-meta">
+
+            <span class="status-badge status-{{ issue.status }}">
+                {{ issue.get_status_display }}
+                {% if user == issue.creator or user == issue.project.creator or user == issue.assignee %}
+                    <a href="{% url 'bug_tracker:issue_status_update' issue.pk %}"
+                       class="status-edit-link"
+                       aria-label="Edit issue status"
+                       title="Edit issue status">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                        </svg>
+                    </a>
+                {% endif %}
+            </span>
+
+            <span class="priority-badge priority-{{ issue.priority }}">
+                {{ issue.get_priority_display }}
+            </span>
+
+        </div>
+
+        <div class="issue-assignee">
+            <strong>Assigned to:</strong>
+
+            {% if issue.assignee %}
+                <span>{{ issue.assignee.username }}</span>
+            {% else %}
+                <span class="unassigned">Unassigned</span>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="issues-section">
+        <div class="page-header">
+            <h2>Comments ({{ comments.count }})</h2>
+
+            <a href="{% url 'bug_tracker:comment_create' issue.pk %}"
+               class="btn btn-primary">
+                + Add comment
+            </a>
+        </div>
+
+        <div class="card-list">
+            {% for comment in comments %}
+                <article class="issue-card comment-card">
+                    <div class="issue-card-heading comment-card-heading">
+                        <p class="comment-content">{{ comment.content }}</p>
+
+                        <div class="comment-card-actions">
+                            {% if user == comment.author %}
+                                <a href="{% url 'bug_tracker:comment_update' comment.pk %}"
+                                   class="btn-edit btn-edit-icon"
+                                   aria-label="Edit comment"
+                                   title="Edit comment">
+                                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 20h9"></path>
+                                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                                    </svg>
+                                </a>
+                            {% endif %}
+
+                            {% if user == comment.author or user == comment.issue.project.creator %}
+                                <a href="{% url 'bug_tracker:comment_delete' comment.pk %}"
+                                   class="btn-edit btn-edit-icon btn-delete"
+                                   aria-label="Delete comment"
+                                   title="Delete comment">
+                                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4h8v2"></path>
+                                        <path d="m19 6-1 14H6L5 6"></path>
+                                        <path d="M10 11v5M14 11v5"></path>
+                                    </svg>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="card-meta">
+                        <span>{{ comment.author|default:"Deleted user" }}</span>
+                        <span>{{ comment.created_at|date:"M d, Y" }}</span>
+                    </div>
+                </article>
+
+            {% empty %}
+                <p class="empty-message">No comments yet.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+</div>
+
+{% endblock %}

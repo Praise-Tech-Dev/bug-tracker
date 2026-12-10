@@ -1,0 +1,37 @@
+{% extends "bug_tracker/base.html" %}
+
+{% block title %}Access denied | Bug Tracker{% endblock %}
+
+{% block content %}
+<div class="forbidden-page">
+    <section class="forbidden-card" aria-labelledby="forbidden-title">
+        <div class="forbidden-symbol" aria-hidden="true">
+            <span class="forbidden-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m10.3 3.9-7.8 13.6a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path>
+                    <path d="M12 9v4"></path>
+                    <path d="M12 17h.01"></path>
+                </svg>
+            </span>
+            <p class="forbidden-code">403</p>
+        </div>
+
+        <div class="page-heading">
+            <h1 id="forbidden-title">Access denied</h1>
+            <p>You don't have permission to access this page or perform this action.</p>
+        </div>
+
+        <div class="forbidden-actions">
+            {% if user.is_authenticated %}
+                <a href="{% url 'bug_tracker:projects' %}" class="btn btn-primary">
+                    Back to projects
+                </a>
+            {% else %}
+                <a href="{% url 'bug_tracker:login' %}" class="btn btn-primary">
+                    Sign in
+                </a>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}
