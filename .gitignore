@@ -38,3 +38,7 @@ htmlcov/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local database backups and exports
+db.sqlite3*
+sqlite-data*.json
