@@ -16,10 +16,16 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
+from django.conf import settings
 
 handler403 = "bug_tracker.views.forbidden"
 
 urlpatterns = [
     path('', include('bug_tracker.urls')),
     path('admin/', admin.site.urls),
-]
+] 
+
+if settings.DEBUG and not settings.TESTING:
+    from debug_toolbar.toolbar import debug_toolbar_urls
+
+    urlpatterns += debug_toolbar_urls()

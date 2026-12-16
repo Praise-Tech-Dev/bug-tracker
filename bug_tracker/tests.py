@@ -168,6 +168,38 @@ class ProjectTest(TestCase):
             creator=self.user
         )
 
+    def test_project_index_limits_results_to_five_and_uses_three_queries(self):
+        for index in range(5):
+            Project.objects.create(
+                name=f"Additional Project {index}",
+                description="Additional project for list test",
+                creator=self.user,
+            )
+        self.client.force_login(self.user)
+
+        with self.assertNumQueries(3):
+            response = self.client.get(reverse("bug_tracker:projects"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["latest_project_list"]), 5)
+
+    def test_project_detail_displays_its_issues(self):
+        issue = Issue.objects.create(
+            title="Project issue",
+            description="An issue belonging to this project",
+            creator=self.user,
+            project=self.project,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("bug_tracker:detail", args=[self.project.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["issues"]), [issue])
+        self.assertContains(response, issue.title)
+
     def test_project_creation(self):
 
         self.client.force_login(self.user)
@@ -300,6 +332,22 @@ class IssueTest(TestCase):
             project=self.project,
             assignee=self.assignee
         )
+
+    def test_issue_index_limits_results_to_five_and_uses_three_queries(self):
+        for index in range(5):
+            Issue.objects.create(
+                title=f"Additional Issue {index}",
+                description="Additional issue for list test",
+                creator=self.issue_creator,
+                project=self.project,
+            )
+        self.client.force_login(self.issue_creator)
+
+        with self.assertNumQueries(3):
+            response = self.client.get(reverse("bug_tracker:issues"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["latest_issue_list"]), 5)
 
     def test_issue_creation(self):
 

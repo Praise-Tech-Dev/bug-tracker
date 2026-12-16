@@ -1,6 +1,7 @@
 from django.views import generic, View
 from django.urls import reverse, reverse_lazy
 from django.shortcuts import get_object_or_404, render, redirect
+from django.db.models import Prefetch
 from .forms import RegisterForm, LoginForm
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
@@ -17,7 +18,9 @@ class ProjectIndexView(LoginRequiredMixin, generic.ListView):
     context_object_name = "latest_project_list"
 
     def get_queryset(self):
-        return Project.objects.order_by("-created_at")[: 5]
+        return super().get_queryset().select_related(
+            "creator",
+        ).order_by("-created_at")[: 5]
 
 class IssueIndexView(LoginRequiredMixin, generic.ListView):
     model = Issue
@@ -25,16 +28,27 @@ class IssueIndexView(LoginRequiredMixin, generic.ListView):
     context_object_name = "latest_issue_list"
 
     def get_queryset(self):
-        return Issue.objects.order_by("-created_at")[: 5]
+        return super().get_queryset().select_related(
+            "project",
+            "creator",
+        ).order_by("-created_at")[: 5]
 
 class ProjectDetailView(LoginRequiredMixin, generic.DetailView):
     model = Project
     template_name = "bug_tracker/project_detail.html"
+
+    def get_queryset(self):
+        return super().get_queryset().select_related(
+            "creator",
+        )
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        context["issues"] = self.object.issues.all()
+        context["issues"] = self.object.issues.select_related(
+            "creator",
+            "project__creator",
+        )
 
         return context
 
@@ -42,12 +56,28 @@ class IssueDetailView(LoginRequiredMixin, generic.DetailView):
     model = Issue
     template_name = "bug_tracker/issue_detail.html"
     
+    def get_queryset(self):
+        return super().get_queryset().select_related(
+            "project__creator",
+            "creator",
+            "assignee",
+        )
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
+        replies = Comment.objects.select_related(
+            "author",
+            "issue__project__creator",
+        )
         root_comments = self.object.comments.filter(
             parent__isnull=True
-        ).prefetch_related("replies")
+        ).select_related(
+            "author",
+            "issue__project__creator",
+        ).prefetch_related(
+            Prefetch("replies", queryset=replies)
+        )
         context["root_comments"] = root_comments
         context["root_comment_count"] = root_comments.count()
 
