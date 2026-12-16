@@ -45,7 +45,11 @@ class IssueDetailView(LoginRequiredMixin, generic.DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        context["comments"] = self.object.comments.all()
+        root_comments = self.object.comments.filter(
+            parent__isnull=True
+        ).prefetch_related("replies")
+        context["root_comments"] = root_comments
+        context["root_comment_count"] = root_comments.count()
 
         return context
 
@@ -162,10 +166,21 @@ class CommentCreateView(LoginRequiredMixin, generic.CreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["issue"] = get_object_or_404(
+        issue = get_object_or_404(
             Issue,
             pk=self.kwargs["pk"]
         )
+        context["issue"] = issue
+        parent_id = self.request.GET.get("parent_id")
+        context["parent_comment"] = None
+
+        if parent_id:
+            context["parent_comment"] = get_object_or_404(
+                Comment,
+                pk=parent_id,
+                issue = issue,
+                parent__isnull=True
+                )
         return context
 
     def form_valid(self, form):
@@ -174,6 +189,15 @@ class CommentCreateView(LoginRequiredMixin, generic.CreateView):
             Issue,
             pk=self.kwargs["pk"]
         )
+        issue = form.instance.issue
+        parent_id = self.request.GET.get("parent_id")
+        if parent_id:
+            form.instance.parent = get_object_or_404(
+                Comment,
+                pk=parent_id,
+                issue=issue,
+                parent__isnull=True
+            )
         return super().form_valid(form)
 
     def get_success_url(self):

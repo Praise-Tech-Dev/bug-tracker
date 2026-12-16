@@ -516,6 +516,193 @@ class CommentTest(TestCase):
             content = "A comment on an issue.",
         )
 
+    def test_issue_detail_collapses_replies_and_counts_them_separately(self):
+        self.client.force_login(self.issue_creator)
+        url = reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+
+        response = self.client.get(url)
+        self.assertEqual(response.context["root_comment_count"], 1)
+        self.assertNotContains(response, '<details class="comment-replies">')
+
+        Comment.objects.create(
+            issue=self.issue,
+            author=self.other_user,
+            parent=self.comment,
+            content="A reply to the comment.",
+        )
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["root_comment_count"], 1)
+        self.assertContains(response, '<details class="comment-replies">')
+        self.assertContains(
+            response,
+            '<summary class="comment-replies-summary">1 reply</summary>',
+            html=True,
+        )
+        self.assertNotContains(response, '<details class="comment-replies" open>')
+
+    def test_reply_actions_follow_comment_permissions(self):
+        reply = Comment.objects.create(
+            issue=self.issue,
+            author=self.other_user,
+            parent=self.comment,
+            content="A reply to the comment.",
+        )
+        issue_detail_url = reverse(
+            "bug_tracker:issue_detail",
+            args=[self.issue.pk],
+        )
+        edit_url = reverse("bug_tracker:comment_update", args=[reply.pk])
+        delete_url = reverse("bug_tracker:comment_delete", args=[reply.pk])
+
+        self.client.force_login(self.other_user)
+        response = self.client.get(issue_detail_url)
+        self.assertContains(response, edit_url)
+        self.assertContains(response, delete_url)
+
+        self.client.force_login(self.project_owner)
+        response = self.client.get(issue_detail_url)
+        self.assertNotContains(response, edit_url)
+        self.assertContains(response, delete_url)
+
+        self.client.force_login(self.issue_creator)
+        response = self.client.get(issue_detail_url)
+        self.assertNotContains(response, edit_url)
+        self.assertNotContains(response, delete_url)
+
+    def test_reply_edit_and_delete_pages_use_reply_labels(self):
+        reply = Comment.objects.create(
+            issue=self.issue,
+            author=self.comment_author,
+            parent=self.comment,
+            content="A reply to the comment.",
+        )
+        self.client.force_login(self.comment_author)
+
+        edit_response = self.client.get(
+            reverse("bug_tracker:comment_update", args=[reply.pk])
+        )
+        self.assertContains(edit_response, "Edit reply")
+        self.assertContains(edit_response, "Save Reply")
+
+        delete_response = self.client.get(
+            reverse("bug_tracker:comment_delete", args=[reply.pk])
+        )
+        self.assertContains(delete_response, "Delete Reply")
+        self.assertContains(delete_response, "delete this reply")
+        self.assertNotContains(
+            delete_response,
+            "delete all its related replies",
+        )
+
+    def test_reply_creation_sets_parent(self):
+        self.client.force_login(self.other_user)
+        create_url = (
+            f"{reverse('bug_tracker:comment_create', args=[self.issue.pk])}"
+            f"?parent_id={self.comment.pk}"
+        )
+
+        response = self.client.post(
+            create_url,
+            {"content": "A new reply."},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("bug_tracker:issue_detail", args=[self.issue.pk]),
+        )
+        reply = Comment.objects.get(content="A new reply.")
+        self.assertEqual(reply.issue, self.issue)
+        self.assertEqual(reply.author, self.other_user)
+        self.assertEqual(reply.parent, self.comment)
+
+    def test_reply_creation_rejects_parent_from_another_issue(self):
+        other_issue = Issue.objects.create(
+            title="Another Issue",
+            description="A different issue",
+            creator=self.issue_creator,
+            project=self.project,
+        )
+        other_issue_comment = Comment.objects.create(
+            issue=other_issue,
+            author=self.comment_author,
+            content="Comment on another issue.",
+        )
+        self.client.force_login(self.other_user)
+        create_url = (
+            f"{reverse('bug_tracker:comment_create', args=[self.issue.pk])}"
+            f"?parent_id={other_issue_comment.pk}"
+        )
+
+        response = self.client.post(
+            create_url,
+            {"content": "Invalid cross-issue reply."},
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(
+            Comment.objects.filter(content="Invalid cross-issue reply.").exists()
+        )
+
+    def test_reply_creation_rejects_reply_as_parent(self):
+        existing_reply = Comment.objects.create(
+            issue=self.issue,
+            author=self.comment_author,
+            parent=self.comment,
+            content="An existing reply.",
+        )
+        self.client.force_login(self.other_user)
+        create_url = (
+            f"{reverse('bug_tracker:comment_create', args=[self.issue.pk])}"
+            f"?parent_id={existing_reply.pk}"
+        )
+
+        response = self.client.post(
+            create_url,
+            {"content": "A nested reply."},
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(
+            Comment.objects.filter(content="A nested reply.").exists()
+        )
+
+    def test_anonymous_user_cannot_create_reply(self):
+        create_url = (
+            f"{reverse('bug_tracker:comment_create', args=[self.issue.pk])}"
+            f"?parent_id={self.comment.pk}"
+        )
+
+        response = self.client.post(
+            create_url,
+            {"content": "Anonymous reply."},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("bug_tracker:login"), response["Location"])
+        self.assertFalse(
+            Comment.objects.filter(content="Anonymous reply.").exists()
+        )
+
+    def test_deleting_parent_comment_cascades_to_replies(self):
+        reply = Comment.objects.create(
+            issue=self.issue,
+            author=self.other_user,
+            parent=self.comment,
+            content="A reply to be deleted with its parent.",
+        )
+        self.client.force_login(self.comment_author)
+
+        response = self.client.post(
+            reverse("bug_tracker:comment_delete", args=[self.comment.pk])
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(
+            Comment.objects.filter(pk__in=[self.comment.pk, reply.pk]).exists()
+        )
+
     def test_comment_creation(self):
         for user in (self.project_owner, self.issue_creator, self.comment_author):
             self.client.force_login(user)
