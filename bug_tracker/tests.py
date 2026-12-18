@@ -168,7 +168,7 @@ class ProjectTest(TestCase):
             creator=self.user
         )
 
-    def test_project_index_limits_results_to_five_and_uses_three_queries(self):
+    def test_project_index_paginates_five_results_and_uses_four_queries(self):
         for index in range(5):
             Project.objects.create(
                 name=f"Additional Project {index}",
@@ -177,11 +177,21 @@ class ProjectTest(TestCase):
             )
         self.client.force_login(self.user)
 
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             response = self.client.get(reverse("bug_tracker:projects"))
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["latest_project_list"]), 5)
+        self.assertEqual(response.context["page_obj"].number, 1)
+        self.assertEqual(response.context["paginator"].count, 6)
+
+        with self.assertNumQueries(4):
+            response = self.client.get(reverse("bug_tracker:projects"), {"page": 2})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["latest_project_list"]), 1)
+        self.assertEqual(response.context["page_obj"].number, 2)
+        self.assertEqual(response.context["paginator"].count, 6)
 
     def test_project_detail_displays_its_issues(self):
         issue = Issue.objects.create(
@@ -199,6 +209,43 @@ class ProjectTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(response.context["issues"]), [issue])
         self.assertContains(response, issue.title)
+
+    def test_project_detail_paginates_only_its_issues(self):
+        issues = [
+            Issue.objects.create(
+                title=f"Project issue {index}",
+                description="Issue for pagination",
+                creator=self.user,
+                project=self.project,
+            )
+            for index in range(6)
+        ]
+        other_project = Project.objects.create(
+            name="Other Project",
+            description="A different project",
+            creator=self.user,
+        )
+        Issue.objects.create(
+            title="Issue on another project",
+            description="Must not appear in this project's issue list",
+            creator=self.user,
+            project=other_project,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("bug_tracker:detail", args=[self.project.pk]),
+            {"page": 2},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["issues"]), 1)
+        self.assertEqual(response.context["issues"][0], issues[0])
+        self.assertEqual(response.context["paginator"].count, 6)
+        self.assertContains(response, "Showing 6 to 6")
+        self.assertContains(response, "of 6 issues.")
+        self.assertContains(response, "Page 2 of 2")
+        self.assertNotContains(response, "Issue on another project")
 
     def test_project_creation(self):
 
@@ -333,7 +380,7 @@ class IssueTest(TestCase):
             assignee=self.assignee
         )
 
-    def test_issue_index_limits_results_to_five_and_uses_three_queries(self):
+    def test_issue_index_paginates_five_results_and_uses_four_queries(self):
         for index in range(5):
             Issue.objects.create(
                 title=f"Additional Issue {index}",
@@ -343,11 +390,21 @@ class IssueTest(TestCase):
             )
         self.client.force_login(self.issue_creator)
 
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             response = self.client.get(reverse("bug_tracker:issues"))
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["latest_issue_list"]), 5)
+        self.assertEqual(response.context["page_obj"].number, 1)
+        self.assertEqual(response.context["paginator"].count, 6)
+
+        with self.assertNumQueries(4):
+            response = self.client.get(reverse("bug_tracker:issues"), {"page": 2})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["latest_issue_list"]), 1)
+        self.assertEqual(response.context["page_obj"].number, 2)
+        self.assertEqual(response.context["paginator"].count, 6)
 
     def test_issue_creation(self):
 

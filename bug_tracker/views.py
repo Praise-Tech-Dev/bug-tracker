@@ -7,6 +7,7 @@ from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.mixins import UserPassesTestMixin
+from django.core.paginator import Paginator
 from .models import Comment, Project, Issue
 
 def forbidden(request, exception=None):
@@ -16,22 +17,22 @@ class ProjectIndexView(LoginRequiredMixin, generic.ListView):
     model = Project
     template_name = "bug_tracker/project_list.html"
     context_object_name = "latest_project_list"
-
+    paginate_by = 5
     def get_queryset(self):
         return super().get_queryset().select_related(
             "creator",
-        ).order_by("-created_at")[: 5]
+        ).order_by("-created_at")
 
 class IssueIndexView(LoginRequiredMixin, generic.ListView):
     model = Issue
     template_name = "bug_tracker/issue_list.html"
     context_object_name = "latest_issue_list"
-
+    paginate_by = 5
     def get_queryset(self):
         return super().get_queryset().select_related(
             "project",
             "creator",
-        ).order_by("-created_at")[: 5]
+        ).order_by("-created_at")
 
 class ProjectDetailView(LoginRequiredMixin, generic.DetailView):
     model = Project
@@ -45,10 +46,18 @@ class ProjectDetailView(LoginRequiredMixin, generic.DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        context["issues"] = self.object.issues.select_related(
+        issue_list = self.object.issues.select_related(
             "creator",
             "project__creator",
-        )
+        ).order_by("-created_at", "-pk")
+
+        paginator = Paginator(issue_list, 5)
+        page_obj = paginator.get_page(self.request.GET.get("page"))
+
+        context["issues"] = page_obj
+        context["page_obj"] = page_obj
+        context["paginator"] = paginator
+        context["is_paginated"] = page_obj.has_other_pages()
 
         return context
 
