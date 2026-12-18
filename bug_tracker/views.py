@@ -86,9 +86,16 @@ class IssueDetailView(LoginRequiredMixin, generic.DetailView):
             "issue__project__creator",
         ).prefetch_related(
             Prefetch("replies", queryset=replies)
-        )
-        context["root_comments"] = root_comments
-        context["root_comment_count"] = root_comments.count()
+        ).order_by("-created_at", "-pk")
+
+        paginator = Paginator(root_comments, 5)
+        page_obj = paginator.get_page(self.request.GET.get("page"))
+        
+        context["root_comments"] = page_obj
+        context["page_obj"] = page_obj
+        context["paginator"] = paginator
+        context["is_paginated"] = page_obj.has_other_pages()
+        context["root_comment_count"] = paginator.count
 
         return context
 

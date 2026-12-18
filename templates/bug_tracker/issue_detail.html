@@ -193,10 +193,63 @@
                         {% endif %}
                     {% endwith %}
                 </article>
-
+            
             {% empty %}
                 <p class="empty-message">No comments yet.</p>
             {% endfor %}
+        </div>
+
+        <div class="pagination-footer">
+            {% if paginator.count %}
+                <p>
+                    Showing {{ page_obj.start_index }} to {{ page_obj.end_index }}
+                    of {{ paginator.count }} comments.
+                </p>
+            {% else %}
+                <p>Showing 0 of 0 comments.</p>
+            {% endif %}
+
+            {% if is_paginated %}
+                <nav aria-label="Issue comment pagination">
+                    <ul class="pagination">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous page">
+                                    <span class="pagination-arrow" aria-hidden="true">&lsaquo;</span>
+                                    <span>Previous</span>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link" aria-disabled="true">
+                                    <span class="pagination-arrow" aria-hidden="true">&lsaquo;</span>
+                                    <span>Previous</span>
+                                </span>
+                            </li>
+                        {% endif %}
+                        <li class="page-item">
+                            <span class="pagination-current">
+                                Page {{ page_obj.number }} of {{ paginator.num_pages }}
+                            </span>
+                        </li>
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next page">
+                                    <span>Next</span>
+                                    <span class="pagination-arrow" aria-hidden="true">&rsaquo;</span>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link" aria-disabled="true">
+                                    <span>Next</span>
+                                    <span class="pagination-arrow" aria-hidden="true">&rsaquo;</span>
+                                </span>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
         </div>
     </section>
 

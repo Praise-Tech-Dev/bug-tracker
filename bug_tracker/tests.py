@@ -647,6 +647,23 @@ class CommentTest(TestCase):
         )
         self.assertNotContains(response, '<details class="comment-replies" open>')
 
+    def test_issue_detail_shows_comment_count_footer_without_page_controls(self):
+        Comment.objects.create(
+            issue=self.issue,
+            author=self.other_user,
+            content="Another top-level comment.",
+        )
+        self.client.force_login(self.issue_creator)
+
+        response = self.client.get(
+            reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Showing 1 to 2")
+        self.assertContains(response, "of 2 comments.")
+        self.assertNotContains(response, 'aria-label="Issue comment pagination"')
+
     def test_reply_actions_follow_comment_permissions(self):
         reply = Comment.objects.create(
             issue=self.issue,
