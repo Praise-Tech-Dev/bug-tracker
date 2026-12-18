@@ -70,7 +70,7 @@
 
             <div class="form-actions">
                 {% if form.instance.pk %}
-                    <a href="{% url 'bug_tracker:issue_detail' form.instance.pk %}"
+                    <a href="{{ form.instance.get_absolute_url }}"
                     class="btn btn-secondary">
                         Cancel
                     </a>

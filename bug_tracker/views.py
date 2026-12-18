@@ -162,7 +162,7 @@ class IssueUpdateView(LoginRequiredMixin, UserPassesTestMixin, generic.UpdateVie
     template_name = "bug_tracker/issue_form.html"
     fields = ["title", "description", "status", "priority", "assignee"]
     def get_success_url(self):
-        return reverse("bug_tracker:issue_detail", kwargs={"pk": self.object.pk})
+        return self.object.get_absolute_url()
 
     def test_func(self):
         issue = self.get_object()
@@ -185,10 +185,7 @@ class IssueStatusUpdateView(LoginRequiredMixin, UserPassesTestMixin, generic.Upd
         )
 
     def get_success_url(self):
-        return reverse(
-            "bug_tracker:issue_detail",
-            kwargs={"pk": self.object.pk}
-        )
+        return self.object.get_absolute_url()
 
 class IssueDeleteView(LoginRequiredMixin, UserPassesTestMixin, generic.DeleteView):
     model = Issue
@@ -247,10 +244,7 @@ class CommentCreateView(LoginRequiredMixin, generic.CreateView):
         return super().form_valid(form)
 
     def get_success_url(self):
-        return reverse(
-            "bug_tracker:issue_detail",
-            kwargs={"pk": self.object.issue.pk}
-        )
+        return self.object.issue.get_absolute_url()
 
 
 class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, generic.UpdateView):
@@ -269,7 +263,7 @@ class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, generic.UpdateV
         return self.request.user == comment.author
     
     def get_success_url(self):
-        return reverse("bug_tracker:issue_detail", kwargs={"pk": self.object.issue.pk})
+        return self.object.issue.get_absolute_url()
 
 class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, generic.DeleteView):
     model = Comment
@@ -285,10 +279,7 @@ class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, generic.DeleteV
         return self.request.user == comment.author or self.request.user == comment.issue.project.creator
     
     def get_success_url(self):
-        return reverse(
-            "bug_tracker:issue_detail",
-            kwargs={"pk": self.object.issue_id}
-        )
+        return self.object.issue.get_absolute_url()
 
 
 class RegisterView(View):

@@ -1,7 +1,8 @@
 
 from django.db import models
 from django.conf import settings
-
+from django.urls import reverse
+from django.utils.text import slugify
 
 class Status(models.TextChoices):
     OPEN = "open", "Open"
@@ -32,6 +33,7 @@ class Project(models.Model):
 
 class Issue(models.Model):
     title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=200, blank=True)
     description = models.TextField()
 
     status = models.CharField(
@@ -72,6 +74,16 @@ class Issue(models.Model):
     def __str__(self):
         return self.title
 
+    def get_absolute_url(self):
+        return reverse(
+            "bug_tracker:issue_detail",
+            kwargs={"pk": self.pk, "slug": self.slug},
+        )
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.title) or "issue"
+        super().save(*args, **kwargs)
 
 class Comment(models.Model):
     issue = models.ForeignKey(

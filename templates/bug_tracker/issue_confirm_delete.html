@@ -24,7 +24,7 @@
             </div>
 
             <div class="form-actions">
-                <a href="{% url 'bug_tracker:issue_detail' issue.pk %}"
+                <a href="{{ issue.get_absolute_url }}"
                 class="btn btn-secondary">
                     Cancel
                 </a>

@@ -10,12 +10,12 @@ urlpatterns = [
     path("projects/new/", views.ProjectCreateView.as_view(), name="project_create"),
     path("projects/<int:pk>/edit/", views.ProjectUpdateView.as_view(), name="project_update"),
     path("issues/", views.IssueIndexView.as_view(), name="issues"),
-    path("issues/<int:pk>/", views.IssueDetailView.as_view(), name="issue_detail"),
     path("issues/<int:pk>/edit/", views.IssueUpdateView.as_view(), name="issue_update"),
     path("issues/<int:pk>/status/", views.IssueStatusUpdateView.as_view(), name="issue_status_update"),
     path("issues/<int:pk>/delete/", views.IssueDeleteView.as_view(), name="issue_delete"),
     path("projects/<int:pk>/issues/new/", views.IssueCreateView.as_view(), name="issue_create"),
     path("issues/<int:pk>/comments/new/", views.CommentCreateView.as_view(), name="comment_create"),
+    path("issues/<int:pk>/<slug:slug>/", views.IssueDetailView.as_view(), name="issue_detail"),
     path("comments/<int:pk>/edit/", views.CommentUpdateView.as_view(), name="comment_update"),
     path("comments/<int:pk>/delete/", views.CommentDeleteView.as_view(), name="comment_delete"),
 

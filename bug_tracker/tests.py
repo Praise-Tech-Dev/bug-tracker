@@ -51,7 +51,7 @@ class ActionVisibilityTests(TestCase):
 
     def test_status_control_is_visible_to_creator_owner_and_assignee(self):
         status_url = reverse("bug_tracker:issue_status_update", args=[self.issue.pk])
-        issue_url = reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+        issue_url = self.issue.get_absolute_url()
 
         self.client.force_login(self.other_user)
         self.assertNotContains(self.client.get(issue_url), status_url)
@@ -63,7 +63,7 @@ class ActionVisibilityTests(TestCase):
     def test_comment_actions_match_author_and_project_owner_permissions(self):
         update_url = reverse("bug_tracker:comment_update", args=[self.comment.pk])
         delete_url = reverse("bug_tracker:comment_delete", args=[self.comment.pk])
-        issue_url = reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+        issue_url = self.issue.get_absolute_url()
 
         self.client.force_login(self.other_user)
         response = self.client.get(issue_url)
@@ -405,6 +405,8 @@ class IssueTest(TestCase):
         self.assertEqual(len(response.context["latest_issue_list"]), 1)
         self.assertEqual(response.context["page_obj"].number, 2)
         self.assertEqual(response.context["paginator"].count, 6)
+        issue_on_second_page = response.context["latest_issue_list"][0]
+        self.assertContains(response, issue_on_second_page.get_absolute_url())
 
     def test_issue_creation(self):
 
@@ -451,7 +453,7 @@ class IssueTest(TestCase):
         self.assertEqual(self.issue.creator, self.issue_creator)
         self.assertRedirects(
             response,
-            reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+            self.issue.get_absolute_url()
         )
     def test_project_owner_can_update_issue(self):
         self.client.force_login(self.project_owner)
@@ -474,7 +476,7 @@ class IssueTest(TestCase):
         self.assertEqual(self.issue.creator, self.issue_creator)
         self.assertRedirects(
             response,
-            reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+            self.issue.get_absolute_url()
         )
 
     def test_non_owner_cannot_update_issue(self):
@@ -560,7 +562,7 @@ class IssueTest(TestCase):
             self.assertEqual(self.issue.status, "closed")
             self.assertRedirects(
                 response,
-                reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+                self.issue.get_absolute_url()
             )
 
     def test_other_user_cannot_update_issue_status(self):
@@ -623,7 +625,7 @@ class CommentTest(TestCase):
 
     def test_issue_detail_collapses_replies_and_counts_them_separately(self):
         self.client.force_login(self.issue_creator)
-        url = reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+        url = self.issue.get_absolute_url()
 
         response = self.client.get(url)
         self.assertEqual(response.context["root_comment_count"], 1)
@@ -656,7 +658,7 @@ class CommentTest(TestCase):
         self.client.force_login(self.issue_creator)
 
         response = self.client.get(
-            reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+            self.issue.get_absolute_url()
         )
 
         self.assertEqual(response.status_code, 200)
@@ -671,10 +673,7 @@ class CommentTest(TestCase):
             parent=self.comment,
             content="A reply to the comment.",
         )
-        issue_detail_url = reverse(
-            "bug_tracker:issue_detail",
-            args=[self.issue.pk],
-        )
+        issue_detail_url = self.issue.get_absolute_url()
         edit_url = reverse("bug_tracker:comment_update", args=[reply.pk])
         delete_url = reverse("bug_tracker:comment_delete", args=[reply.pk])
 
@@ -732,7 +731,7 @@ class CommentTest(TestCase):
 
         self.assertRedirects(
             response,
-            reverse("bug_tracker:issue_detail", args=[self.issue.pk]),
+            self.issue.get_absolute_url(),
         )
         reply = Comment.objects.get(content="A new reply.")
         self.assertEqual(reply.issue, self.issue)
@@ -846,7 +845,7 @@ class CommentTest(TestCase):
                 ).exists()
             )
             
-            self.assertRedirects(response, reverse("bug_tracker:issue_detail", args=[self.issue.pk]))
+            self.assertRedirects(response, self.issue.get_absolute_url())
 
     def test_comment_update(self):
         self.client.force_login(self.comment_author)
@@ -863,7 +862,7 @@ class CommentTest(TestCase):
         self.assertEqual(self.comment.author, self.comment_author)
         self.assertRedirects(
             response,
-            reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+            self.issue.get_absolute_url()
         )
 
     def test_non_owner_cannot_update_comment(self):
@@ -914,7 +913,7 @@ class CommentTest(TestCase):
 
             self.assertRedirects(
                 response,
-                reverse("bug_tracker:issue_detail", args=[self.issue.pk])
+                self.issue.get_absolute_url()
             )
 
     def test_non_owner_cannot_delete_comment(self):
